@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Widget — HELM77ZX</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #090d16; color: #f1f5f9; min-height: 100vh; padding: 20px; }
+    
+    .login-wrap { max-width: 360px; margin: 80px auto; background: #1e293b; padding: 28px; border-radius: 20px; display: flex; flex-direction: column; gap: 14px; }
+    .container { max-width: 1200px; margin: 0 auto; display: none; grid-template-columns: 1.2fr 1fr; gap: 20px; }
+    @media (max-width: 850px) { .container { grid-template-columns: 1fr; } }
+
+    .card { background: #1e293b; border-radius: 18px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+    .header { display: flex; justify-content: space-between; align-items: center; max-width: 1200px; margin: 0 auto 20px; }
+    
+    input {
+      background: #0f172a; border: 1px solid #334155; color: #fff;
+      padding: 11px 14px; border-radius: 10px; font-size: 14px; outline: none; width: 100%;
+    }
+    input:focus { border-color: #3b82f6; }
+    
+    button {
+      background: #3b82f6; color: white; border: none; padding: 11px 16px;
+      border-radius: 10px; font-weight: 600; font-size: 14px; cursor: pointer;
+    }
+    button:hover { opacity: 0.92; }
+    .btn-green { background: #10b981; }
+    .btn-red { background: #ef4444; }
+    .btn-gray { background: #334155; }
+
+    .user-row {
+      background: #0f172a; padding: 12px 14px; border-radius: 12px;
+      display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .user-info { display: flex; flex-direction: column; }
+    .user-name { font-weight: 700; font-size: 15px; color: #38bdf8; }
+    .user-bal { font-weight: 700; font-size: 16px; color: #10b981; }
+    .user-actions { display: flex; gap: 6px; align-items: center; }
+    .user-actions input { width: 100px; padding: 8px; }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    #qr-preview {
+      background: #0f172a; padding: 16px; border-radius: 14px; display: none;
+      flex-direction: column; align-items: center; gap: 10px; text-align: center;
+    }
+    #qr-img { background: #fff; padding: 10px; border-radius: 12px; width: 200px; height: 200px; }
+    
+    .voucher-item {
+      background: #0f172a; padding: 12px; border-radius: 12px;
+      display: flex; justify-content: space-between; align-items: center; font-size: 13px;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="login-screen" class="login-wrap">
+    <h2 style="text-align: center;">Вход в Widget</h2>
+    <input type="text" id="admin-user" value="HELM77ZX" placeholder="Логин админа">
+    <input type="password" id="admin-pass" placeholder="Пароль">
+    <button onclick="authAdmin()">Войти в систему</button>
+  </div>
+
+  <div id="top-bar" class="header" style="display: none;">
+    <div>
+      <h2 style="color: #38bdf8;">Панель управления: HELM77ZX</h2>
+      <span style="font-size: 12px; color: #94a3b8;">Порт: 1111 • Файл базы: db.json</span>
+    </div>
+    <div style="display: flex; gap: 10px;">
+      <button class="btn-gray" onclick="location.href='/'">В банк</button>
+      <button class="btn-gray" onclick="loadState()">Обновить</button>
+      <button class="btn-red" onclick="logoutAdmin()">Выйти</button>
+    </div>
+  </div>
+
+  <div id="main-grid" class="container">
+    <div class="card">
+      <h3>Контроль балансов игроков</h3>
+      <div id="users-list" style="display: flex; flex-direction: column; gap: 10px; max-height: 70vh; overflow-y: auto;"></div>
+    </div>
+
+    <div class="card">
+      <h3>Создать QR-чек (на сервере)</h3>
+      <div class="grid-2">
+        <div>
+          <label style="font-size: 12px; color: #94a3b8;">Сумма (₽)</label>
+          <input type="number" id="v-amount" placeholder="5000">
+        </div>
+        <div>
+          <label style="font-size: 12px; color: #94a3b8;">Кол-во активаций</label>
+          <input type="number" id="v-uses" value="1" min="1">
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div>
+          <label style="font-size: 12px; color: #94a3b8;">Кому (ник или пусто для всех)</label>
+          <input type="text" id="v-target" placeholder="Любой игрок">
+        </div>
+        <div>
+          <label style="font-size: 12px; color: #94a3b8;">Кто / Комментарий</label>
+          <input type="text" id="v-note" placeholder="От HELM77ZX">
+        </div>
+      </div>
+
+      <button class="btn-green" onclick="createVoucher()">Сгенерировать QR-код</button>
+
+      <div id="qr-preview">
+        <div id="qr-info" style="font-weight: 600; color: #10b981;"></div>
+        <img id="qr-img" src="" alt="QR">
+        <input type="text" id="qr-link" readonly style="font-size: 12px; text-align: center;">
+        <button class="btn-gray" onclick="copyQrLink()">Скопировать ссылку</button>
+      </div>
+
+      <h4 style="margin-top: 10px; font-size: 15px;">Активные QR-чеки на сервере</h4>
+      <div id="vouchers-list" style="display: flex; flex-direction: column; gap: 8px; max-height: 260px; overflow-y: auto;"></div>
+    </div>
+  </div>
+  <script>
+    let creds = JSON.parse(localStorage.getItem('helm_admin') || 'null');
+
+    async function authAdmin() {
+      const adminUser = document.getElementById('admin-user').value.trim();
+      const adminPass = document.getElementById('admin-pass').value;
+      creds = { adminUser, adminPass };
+      const ok = await loadState();
+      if (ok) {
+        localStorage.setItem('helm_admin', JSON.stringify(creds));
+      } else {
+        creds = null;
+        alert('Неверный логин или пароль');
+      }
+    }
+
+    function logoutAdmin() {
+      localStorage.removeItem('helm_admin');
+      location.reload();
+    }
+
+    async function loadState() {
+      if (!creds) return false;
+      const res = await fetch('/api/admin/state', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(creds)
+      });
+      const data = await res.json();
+      if (!data.ok) return false;
+
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('top-bar').style.display = 'flex';
+      document.getElementById('main-grid').style.display = 'grid';
+
+      renderUsers(data.users);
+      renderVouchers(data.vouchers);
+      return true;
+    }
+
+    function renderUsers(usersObj) {
+      const list = document.getElementById('users-list');
+      const users = Object.values(usersObj);
+      if (users.length === 0) {
+        list.innerHTML = '<div style="color: #64748b;">Нет игроков</div>';
+        return;
+      }
+      list.innerHTML = users.map(u => `
+        <div class="user-row">
+          <div class="user-info">
+            <span class="user-name">${u.username}</span>
+            <span class="user-bal">${u.balance.toLocaleString('ru-RU')} ₽</span>
+            <span style="font-size: 11px; color: #64748b;">${u.card}</span>
+          </div>
+          <div class="user-actions">
+            <input type="number" id="inp-${u.username}" placeholder="Сумма">
+            <button class="btn-green" title="Начислить" onclick="changeBal('${u.username}', 'add')">+</button>
+            <button class="btn-red" title="Списать" onclick="changeBal('${u.username}', 'sub')">−</button>
+            <button class="btn-gray" title="Задать точный баланс" onclick="changeBal('${u.username}', 'set')">=</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function changeBal(targetUser, action) {
+      const input = document.getElementById(`inp-${targetUser}`);
+      let amount = Number(input.value);
+      if (!amount && action !== 'set') return;
+      if (action === 'sub') amount = -Math.abs(amount);
+
+      const res = await fetch('/api/admin/balance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...creds, targetUser, amount, mode: action === 'set' ? 'set' : 'add' })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        input.value = '';
+        renderUsers(data.users);
+      }
+    }
+
+    async function createVoucher() {
+      const amount = document.getElementById('v-amount').value;
+      const maxUses = document.getElementById('v-uses').value;
+      const targetUser = document.getElementById('v-target').value;
+      const note = document.getElementById('v-note').value;
+
+      if (!amount || amount <= 0) return alert('Укажите сумму');
+
+      const res = await fetch('/api/admin/voucher', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...creds, amount, maxUses, targetUser, note })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        showQr(data.voucher);
+        renderVouchers(data.vouchers);
+        document.getElementById('v-amount').value = '';
+      } else {
+        alert(data.error);
+      }
+    }
+
+    function showQr(v) {
+      const fullUrl = `${window.location.origin}/?redeem=${v.code}`;
+      const qrApi = `https://qrserver.com{encodeURIComponent(fullUrl)}`;
+      
+      document.getElementById('qr-info').textContent = `${v.amount.toLocaleString('ru-RU')} ₽ (Активаций: ${v.usedBy.length}/${v.maxUses})`;
+      document.getElementById('qr-img').src = qrApi;
+      document.getElementById('qr-link').value = fullUrl;
+      document.getElementById('qr-preview').style.display = 'flex';
+    }
+
+    function renderVouchers(vouchersObj) {
+      const list = document.getElementById('vouchers-list');
+      const items = Object.values(vouchersObj).reverse();
+      if (items.length === 0) {
+        list.innerHTML = '<div style="color: #64748b; font-size: 13px;">Нет активных QR-чеков</div>';
+        return;
+      }
+      list.innerHTML = items.map(v => `
+        <div class="voucher-item">
+          <div>
+            <div><strong>${v.amount.toLocaleString('ru-RU')} ₽</strong> • Исп: ${v.usedBy.length}/${v.maxUses}</div>
+            <div style="color: #94a3b8; font-size: 11px;">
+              ${v.targetUser ? `Для: ${v.targetUser}` : 'Для всех'} ${v.note ? `| ${v.note}` : ''}
+            </div>
+          </div>
+          <div style="display: flex; gap: 6px;">
+            <button class="btn-gray" style="padding: 6px 10px; font-size: 12px;" onclick='showQr(${JSON.stringify(v)})'>QR</button>
+            <button class="btn-red" style="padding: 6px 10px; font-size: 12px;" onclick="deleteVoucher('${v.code}')">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function deleteVoucher(code) {
+      const res = await fetch('/api/admin/delete-voucher', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...creds, code })
+      });
+      const data = await res.json();
+      if (data.ok) renderVouchers(data.vouchers);
+    }
+
+    function copyQrLink() {
+      const inp = document.getElementById('qr-link');
+      inp.select();
+      navigator.clipboard.writeText(inp.value);
+      alert('Ссылка скопирована');
+    }
+
+    if (creds) loadState();
+  </script>
+</body>
+</html>
