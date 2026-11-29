@@ -57,7 +57,6 @@ function sendJson(res, status, data) {
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, `http://${req.headers.host}`);
 
-  // 1. Вход игрока и проверка админа
   if (url.pathname === '/api/login' && req.method === 'POST') {
     const { username, pass } = await parseBody(req);
     const cleanName = (username || '').trim();
@@ -85,14 +84,12 @@ const server = http.createServer(async (req, res) => {
     });
   }
 
-  // 2. Получение данных игрока
   if (url.pathname === '/api/user' && req.method === 'GET') {
     const user = db.users[url.searchParams.get('u')];
     if (!user) return sendJson(res, 404, { ok: false });
     return sendJson(res, 200, { ok: true, user });
   }
 
-  // 3. Перевод другому игроку
   if (url.pathname === '/api/transfer' && req.method === 'POST') {
     const { from, to, amount } = await parseBody(req);
     const sum = Number(amount);
@@ -113,7 +110,7 @@ const server = http.createServer(async (req, res) => {
     saveDB();
     return sendJson(res, 200, { ok: true, user: sender });
   }
-  // 4. Активация QR-чека
+
   if (url.pathname === '/api/redeem' && req.method === 'POST') {
     const { username, code } = await parseBody(req);
     const user = db.users[username];
@@ -140,14 +137,13 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { ok: true, amount: v.amount, user });
   }
 
-  // 5. Админ API: Получение всех данных
+  // Админ API
   if (url.pathname === '/api/admin/state' && req.method === 'POST') {
     const { adminUser, adminPass } = await parseBody(req);
     if (!checkAdmin(adminUser, adminPass)) return sendJson(res, 403, { ok: false, error: 'Доступ запрещен' });
     return sendJson(res, 200, { ok: true, users: db.users, vouchers: db.vouchers });
   }
 
-  // 6. Админ API: Изменение баланса игрока
   if (url.pathname === '/api/admin/balance' && req.method === 'POST') {
     const { adminUser, adminPass, targetUser, amount, mode } = await parseBody(req);
     if (!checkAdmin(adminUser, adminPass)) return sendJson(res, 403, { ok: false, error: 'Доступ запрещен' });
@@ -170,7 +166,6 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { ok: true, users: db.users });
   }
 
-  // 7. Админ API: Создание QR-чека
   if (url.pathname === '/api/admin/voucher' && req.method === 'POST') {
     const { adminUser, adminPass, amount, maxUses, targetUser, note } = await parseBody(req);
     if (!checkAdmin(adminUser, adminPass)) return sendJson(res, 403, { ok: false, error: 'Доступ запрещен' });
@@ -195,7 +190,6 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { ok: true, voucher: db.vouchers[code], vouchers: db.vouchers });
   }
 
-  // 8. Админ API: Удаление QR-чека
   if (url.pathname === '/api/admin/delete-voucher' && req.method === 'POST') {
     const { adminUser, adminPass, code } = await parseBody(req);
     if (!checkAdmin(adminUser, adminPass)) return sendJson(res, 403, { ok: false });
@@ -204,10 +198,8 @@ const server = http.createServer(async (req, res) => {
     return sendJson(res, 200, { ok: true, vouchers: db.vouchers });
   }
 
-  // Раздача HTML страниц
-  const page = (url.pathname === '/widget.html' || url.pathname === '/widget') ? 'widget.html' : 'index.html';
-  const filePath = path.join(__dirname, 'public', page);
-
+  // Всегда отдаем index.html
+  const filePath = path.join(__dirname, 'public', 'index.html');
   fs.readFile(filePath, (err, content) => {
     if (err) {
       res.writeHead(404);
