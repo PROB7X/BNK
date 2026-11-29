@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>NeoBank Online</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: #0f172a; color: #f8fafc; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+
+    .overlay {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.96);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      z-index: 9999; backdrop-filter: blur(8px); padding: 20px;
+    }
+    #fs-close {
+      position: absolute; top: 20px; right: 24px; background: none; border: none;
+      color: #94a3b8; font-size: 32px; cursor: pointer; line-height: 1;
+    }
+    .primary-btn {
+      background: #3b82f6; color: white; border: none; padding: 16px 32px;
+      font-size: 17px; font-weight: 600; border-radius: 14px; cursor: pointer;
+    }
+    .login-box { background: #1e293b; padding: 24px; border-radius: 20px; width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 12px; }
+
+    .app { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 20px; height: 100%; max-width: 1100px; margin: 0 auto; width: 100%; }
+    .panel { background: #1e293b; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; overflow-y: auto; }
+    
+    .card {
+      background: linear-gradient(135deg, #2563eb, #7c3aed); border-radius: 16px;
+      padding: 18px; color: white; margin-bottom: 14px;
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+    .balance { font-size: 30px; font-weight: 700; margin: 6px 0; }
+    .card-num { font-size: 13px; opacity: 0.85; letter-spacing: 1px; }
+
+    .form-group { display: flex; flex-direction: column; gap: 8px; }
+    input {
+      background: #0f172a; border: 1px solid #334155; color: white;
+      padding: 12px; border-radius: 10px; font-size: 14px; outline: none;
+    }
+    input:focus { border-color: #3b82f6; }
+    .send-btn {
+      background: #10b981; color: white; border: none; padding: 12px;
+      border-radius: 10px; font-weight: 600; font-size: 15px; cursor: pointer;
+    }
+
+    .history-list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .history-item {
+      background: #0f172a; padding: 10px 14px; border-radius: 12px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .tx-title { font-weight: 500; font-size: 14px; }
+    .tx-date { font-size: 11px; color: #64748b; }
+    .tx-amount { font-weight: 600; font-size: 14px; }
+    .plus { color: #10b981; }
+    .link-btn { background: rgba(255,255,255,0.2); border: none; color: #fff; padding: 4px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; text-decoration: none; }
+  </style>
+</head>
+<body>
+
+  <!-- 1. Запрос полного экрана -->
+  <div id="fs-overlay" class="overlay">
+    <button id="fs-close" title="Отказаться">✕</button>
+    <button id="fs-btn" class="primary-btn">На весь экран</button>
+  </div>
+
+  <!-- 2. Экран входа -->
+  <div id="login-overlay" class="overlay" style="display: none; z-index: 9000;">
+    <div class="login-box">
+      <h3 style="text-align: center;">Вход в банк</h3>
+      <input type="text" id="username-input" placeholder="Ваш игровой никнейм">
+      <input type="password" id="admin-pass-input" placeholder="Пароль администратора" style="display: none;">
+      <button class="primary-btn" onclick="login()">Продолжить</button>
+    </div>
+  </div>
+
+  <!-- 3. Основной экран банка -->
+  <div class="app">
+    <div class="panel">
+      <div>
+        <div class="card">
+          <div class="card-header">
+            <span id="user-display" style="font-weight: 600;">Игрок</span>
+            <div style="display: flex; gap: 6px;">
+              <a id="widget-link" href="/widget.html" class="link-btn" style="display: none;">Widget</a>
+              <button class="link-btn" onclick="logout()">Сменить</button>
+            </div>
+          </div>
+          <div class="balance" id="balance">0 ₽</div>
+          <div class="card-num" id="card-num">•••• ••••</div>
+        </div>
+        <div class="form-group">
+          <input type="text" id="to-input" placeholder="Никнейм получателя">
+          <input type="number" id="amount-input" placeholder="Сумма перевода (₽)">
+          <button class="send-btn" onclick="makeTransfer()">Перевести</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="panel" style="justify-content: flex-start;">
+      <h3 style="font-size: 17px;">История операций</h3>
+      <ul class="history-list" id="history-list"></ul>
+    </div>
+  </div>
+
+  <script>
+    const fsOverlay = document.getElementById('fs-overlay');
+    const loginOverlay = document.getElementById('login-overlay');
+    let userDeclined = false;
+    let currentUser = localStorage.getItem('bank_user');
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const pendingCode = urlParams.get('redeem');
+
+    async function enterFullscreen() {
+      try {
+        const docEl = document.documentElement;
+        if (docEl.requestFullscreen) await docEl.requestFullscreen();
+        else if (docEl.webkitRequestFullscreen) await docEl.webkitRequestFullscreen();
+        if (screen.orientation && screen.orientation.lock) {
+          await screen.orientation.lock('landscape').catch(() => {});
+        }
+      } catch (e) {}
+      fsOverlay.style.display = 'none';
+    }
+
+    document.getElementById('fs-btn').addEventListener('click', enterFullscreen);
+    document.getElementById('fs-close').addEventListener('click', () => {
+      userDeclined = true;
+      fsOverlay.style.display = 'none';
+    });
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement && !userDeclined) fsOverlay.style.display = 'flex';
+    });
+
+    async function login(savedName) {
+      const name = savedName || document.getElementById('username-input').value.trim();
+      const passInput = document.getElementById('admin-pass-input');
+      const pass = passInput.value || localStorage.getItem('bank_pass') || '';
+      if (!name) return;
+
+      const res = await fetch('/api/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: name, pass })
+      });
+      const data = await res.json();
+
+      if (data.requirePass) {
+        passInput.style.display = 'block';
+        if (!savedName) alert(data.error);
+        loginOverlay.style.display = 'flex';
+        return;
+      }
+
+      if (data.ok) {
+        currentUser = data.user.username;
+        localStorage.setItem('bank_user', currentUser);
+        if (pass) localStorage.setItem('bank_pass', pass);
+        if (data.isAdmin) document.getElementById('widget-link').style.display = 'inline-block';
+        loginOverlay.style.display = 'none';
+        render(data.user);
+        if (pendingCode) activateVoucher(pendingCode);
+      } else {
+        alert(data.error);
+      }
+    }
+
+    function logout() {
+      localStorage.removeItem('bank_user');
+      localStorage.removeItem('bank_pass');
+      currentUser = null;
+      document.getElementById('widget-link').style.display = 'none';
+      document.getElementById('admin-pass-input').style.display = 'none';
+      loginOverlay.style.display = 'flex';
+    }
+
+    async function activateVoucher(code) {
+      window.history.replaceState({}, document.title, '/');
+      const res = await fetch('/api/redeem', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: currentUser, code })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        alert(`Счет пополнен на ${data.amount.toLocaleString('ru-RU')} ₽!`);
+        render(data.user);
+      } else {
+        alert(data.error);
+      }
+    }
+
+    async function makeTransfer() {
+      const to = document.getElementById('to-input').value;
+      const amount = document.getElementById('amount-input').value;
+      if (!to || !amount) return;
+
+      const res = await fetch('/api/transfer', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ from: currentUser, to, amount })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        document.getElementById('to-input').value = '';
+        document.getElementById('amount-input').value = '';
+        render(data.user);
+      } else {
+        alert(data.error);
+      }
+    }
+
+    function render(user) {
+      document.getElementById('user-display').textContent = user.username;
+      document.getElementById('balance').textContent = user.balance.toLocaleString('ru-RU') + ' ₽';
+      document.getElementById('card-num').textContent = user.card;
+      document.getElementById('history-list').innerHTML = user.history.map(item => `
+        <li class="history-item">
+          <div>
+            <div class="tx-title">${item.title}</div>
+            <div class="tx-date">${item.date}</div>
+          </div>
+          <div class="tx-amount ${item.amount.startsWith('+') ? 'plus' : ''}">${item.amount}</div>
+        </li>
+      `).join('');
+    }
+
+    setInterval(async () => {
+      if (!currentUser) return;
+      const res = await fetch(`/api/user?u=${encodeURIComponent(currentUser)}`);
+      const data = await res.json();
+      if (data.ok) render(data.user);
+    }, 3000);
+
+    if (currentUser) login(currentUser);
+    else loginOverlay.style.display = 'flex';
+  </script>
+</body>
+</html>
