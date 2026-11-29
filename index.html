@@ -6,8 +6,9 @@
   <title>NeoBank Online</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
-    body { background: #0f172a; color: #f8fafc; height: 100vh; overflow: hidden; display: flex; flex-direction: column; }
+    body { background: #0f172a; color: #f8fafc; min-height: 100vh; display: flex; flex-direction: column; }
 
+    /* Полноэкранный оверлей и логин */
     .overlay {
       position: fixed; inset: 0; background: rgba(15, 23, 42, 0.96);
       display: flex; flex-direction: column; align-items: center; justify-content: center;
@@ -23,38 +24,80 @@
     }
     .login-box { background: #1e293b; padding: 24px; border-radius: 20px; width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 12px; }
 
-    .app { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 20px; height: 100%; max-width: 1100px; margin: 0 auto; width: 100%; }
-    .panel { background: #1e293b; border-radius: 20px; padding: 20px; display: flex; flex-direction: column; justify-content: space-between; overflow-y: auto; }
+    /* Вертикальный контейнер банка */
+    .app {
+      display: flex; flex-direction: column; gap: 16px; padding: 16px;
+      max-width: 480px; margin: 0 auto; width: 100%; padding-bottom: 90px;
+    }
+    .panel { background: #1e293b; border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 14px; }
     
     .card {
       background: linear-gradient(135deg, #2563eb, #7c3aed); border-radius: 16px;
-      padding: 18px; color: white; margin-bottom: 14px;
+      padding: 18px; color: white;
     }
-    .card-header { display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
-    .balance { font-size: 30px; font-weight: 700; margin: 6px 0; }
+    .card-header { display: flex; justify-content: space-between; align-items: center; font-size: 14px; }
+    .balance { font-size: 32px; font-weight: 700; margin: 8px 0; }
     .card-num { font-size: 13px; opacity: 0.85; letter-spacing: 1px; }
 
-    .form-group { display: flex; flex-direction: column; gap: 8px; }
+    .form-group { display: flex; flex-direction: column; gap: 10px; }
     input {
       background: #0f172a; border: 1px solid #334155; color: white;
-      padding: 12px; border-radius: 10px; font-size: 14px; outline: none;
+      padding: 12px; border-radius: 10px; font-size: 14px; outline: none; width: 100%;
     }
     input:focus { border-color: #3b82f6; }
     .send-btn {
-      background: #10b981; color: white; border: none; padding: 12px;
+      background: #10b981; color: white; border: none; padding: 13px;
       border-radius: 10px; font-weight: 600; font-size: 15px; cursor: pointer;
     }
-
-    .history-list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
+    .link-btn { background: rgba(255,255,255,0.2); border: none; color: #fff; padding: 5px 10px; border-radius: 8px; font-size: 12px; cursor: pointer; }
+    /* История */
+    .history-list { list-style: none; display: flex; flex-direction: column; gap: 8px; }
     .history-item {
-      background: #0f172a; padding: 10px 14px; border-radius: 12px;
+      background: #0f172a; padding: 12px 14px; border-radius: 12px;
       display: flex; justify-content: space-between; align-items: center;
     }
     .tx-title { font-weight: 500; font-size: 14px; }
     .tx-date { font-size: 11px; color: #64748b; }
     .tx-amount { font-weight: 600; font-size: 14px; }
     .plus { color: #10b981; }
-    .link-btn { background: rgba(255,255,255,0.2); border: none; color: #fff; padding: 4px 10px; border-radius: 6px; font-size: 12px; cursor: pointer; text-decoration: none; }
+
+    /* Летающая SVG-кнопка админа */
+    #admin-fab {
+      position: fixed; bottom: 22px; right: 22px; width: 58px; height: 58px;
+      border-radius: 50%; background: linear-gradient(135deg, #f59e0b, #ea580c);
+      border: none; color: white; display: none; align-items: center; justify-content: center;
+      box-shadow: 0 8px 25px rgba(245, 158, 11, 0.5); cursor: pointer; z-index: 8000;
+      transition: transform 0.15s;
+    }
+    #admin-fab:active { transform: scale(0.92); }
+
+    /* Модальная админ-панель */
+    #admin-modal {
+      position: fixed; inset: 0; background: #090d16; z-index: 8500;
+      display: none; flex-direction: column; overflow-y: auto; padding: 16px;
+    }
+    .admin-wrap { max-width: 500px; margin: 0 auto; width: 100%; display: flex; flex-direction: column; gap: 16px; padding-bottom: 40px; }
+    .admin-top { display: flex; justify-content: space-between; align-items: center; }
+    .btn-sm { padding: 8px 12px; border-radius: 8px; border: none; color: white; font-weight: 600; font-size: 13px; cursor: pointer; }
+    .btn-green { background: #10b981; }
+    .btn-red { background: #ef4444; }
+    .btn-gray { background: #334155; }
+
+    .user-row {
+      background: #0f172a; padding: 12px; border-radius: 12px;
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    .user-actions { display: flex; gap: 6px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    #qr-preview {
+      background: #0f172a; padding: 14px; border-radius: 14px; display: none;
+      flex-direction: column; align-items: center; gap: 10px; text-align: center;
+    }
+    #qr-img { background: #fff; padding: 8px; border-radius: 10px; width: 180px; height: 180px; }
+    .voucher-item {
+      background: #0f172a; padding: 10px 12px; border-radius: 10px;
+      display: flex; justify-content: space-between; align-items: center; font-size: 13px;
+    }
   </style>
 </head>
 <body>
@@ -74,41 +117,85 @@
       <button class="primary-btn" onclick="login()">Продолжить</button>
     </div>
   </div>
-
-  <!-- 3. Основной экран банка -->
+  <!-- 3. Вертикальный экран банка -->
   <div class="app">
     <div class="panel">
-      <div>
-        <div class="card">
-          <div class="card-header">
-            <span id="user-display" style="font-weight: 600;">Игрок</span>
-            <div style="display: flex; gap: 6px;">
-              <a id="widget-link" href="/widget.html" class="link-btn" style="display: none;">Widget</a>
-              <button class="link-btn" onclick="logout()">Сменить</button>
-            </div>
-          </div>
-          <div class="balance" id="balance">0 ₽</div>
-          <div class="card-num" id="card-num">•••• ••••</div>
+      <div class="card">
+        <div class="card-header">
+          <span id="user-display" style="font-weight: 600;">Игрок</span>
+          <button class="link-btn" onclick="logout()">Сменить</button>
         </div>
-        <div class="form-group">
-          <input type="text" id="to-input" placeholder="Никнейм получателя">
-          <input type="number" id="amount-input" placeholder="Сумма перевода (₽)">
-          <button class="send-btn" onclick="makeTransfer()">Перевести</button>
-        </div>
+        <div class="balance" id="balance">0 ₽</div>
+        <div class="card-num" id="card-num">•••• ••••</div>
+      </div>
+
+      <div class="form-group">
+        <input type="text" id="to-input" placeholder="Никнейм получателя">
+        <input type="number" id="amount-input" placeholder="Сумма перевода (₽)">
+        <button class="send-btn" onclick="makeTransfer()">Перевести</button>
       </div>
     </div>
 
-    <div class="panel" style="justify-content: flex-start;">
-      <h3 style="font-size: 17px;">История операций</h3>
+    <div class="panel">
+      <h3 style="font-size: 16px;">История операций</h3>
       <ul class="history-list" id="history-list"></ul>
     </div>
   </div>
 
+  <!-- 4. Летающий SVG-значок админа (только для HELM77ZX) -->
+  <button id="admin-fab" onclick="openAdminModal()" title="Панель управления">
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/>
+    </svg>
+  </button>
+
+  <!-- 5. Встроенная админ-панель -->
+  <div id="admin-modal">
+    <div class="admin-wrap">
+      <div class="admin-top">
+        <h3 style="color: #f59e0b;">Widget: HELM77ZX</h3>
+        <div style="display: flex; gap: 8px;">
+          <button class="btn-sm btn-gray" onclick="loadAdminState()">Обновить</button>
+          <button class="btn-sm btn-red" onclick="closeAdminModal()">Закрыть ✕</button>
+        </div>
+      </div>
+
+      <!-- Генератор QR -->
+      <div class="panel">
+        <h4 style="font-size: 15px;">Создать QR-чек</h4>
+        <div class="grid-2">
+          <input type="number" id="v-amount" placeholder="Сумма (₽)">
+          <input type="number" id="v-uses" value="1" min="1" placeholder="Активаций">
+        </div>
+        <div class="grid-2">
+          <input type="text" id="v-target" placeholder="Кому (ник или пусто)">
+          <input type="text" id="v-note" placeholder="От кого / За что">
+        </div>
+        <button class="send-btn" onclick="createVoucher()">Сгенерировать QR</button>
+
+        <div id="qr-preview">
+          <div id="qr-info" style="font-weight: 600; color: #10b981; font-size: 14px;"></div>
+          <img id="qr-img" src="" alt="QR">
+          <input type="text" id="qr-link" readonly style="font-size: 12px; text-align: center;">
+          <button class="btn-sm btn-gray" onclick="copyQrLink()">Скопировать ссылку</button>
+        </div>
+
+        <div id="vouchers-list" style="display: flex; flex-direction: column; gap: 6px; margin-top: 6px;"></div>
+      </div>
+
+      <!-- Балансы игроков -->
+      <div class="panel">
+        <h4 style="font-size: 15px;">Балансы игроков</h4>
+        <div id="users-list" style="display: flex; flex-direction: column; gap: 8px;"></div>
+      </div>
+    </div>
+  </div>
   <script>
     const fsOverlay = document.getElementById('fs-overlay');
     const loginOverlay = document.getElementById('login-overlay');
     let userDeclined = false;
     let currentUser = localStorage.getItem('bank_user');
+    let adminPass = localStorage.getItem('bank_pass') || '';
 
     const urlParams = new URLSearchParams(window.location.search);
     const pendingCode = urlParams.get('redeem');
@@ -118,9 +205,6 @@
         const docEl = document.documentElement;
         if (docEl.requestFullscreen) await docEl.requestFullscreen();
         else if (docEl.webkitRequestFullscreen) await docEl.webkitRequestFullscreen();
-        if (screen.orientation && screen.orientation.lock) {
-          await screen.orientation.lock('landscape').catch(() => {});
-        }
       } catch (e) {}
       fsOverlay.style.display = 'none';
     }
@@ -137,7 +221,7 @@
     async function login(savedName) {
       const name = savedName || document.getElementById('username-input').value.trim();
       const passInput = document.getElementById('admin-pass-input');
-      const pass = passInput.value || localStorage.getItem('bank_pass') || '';
+      const pass = passInput.value || adminPass;
       if (!name) return;
 
       const res = await fetch('/api/login', {
@@ -157,8 +241,13 @@
       if (data.ok) {
         currentUser = data.user.username;
         localStorage.setItem('bank_user', currentUser);
-        if (pass) localStorage.setItem('bank_pass', pass);
-        if (data.isAdmin) document.getElementById('widget-link').style.display = 'inline-block';
+        if (pass) {
+          adminPass = pass;
+          localStorage.setItem('bank_pass', pass);
+        }
+        if (data.isAdmin) {
+          document.getElementById('admin-fab').style.display = 'flex';
+        }
         loginOverlay.style.display = 'none';
         render(data.user);
         if (pendingCode) activateVoucher(pendingCode);
@@ -171,7 +260,8 @@
       localStorage.removeItem('bank_user');
       localStorage.removeItem('bank_pass');
       currentUser = null;
-      document.getElementById('widget-link').style.display = 'none';
+      adminPass = '';
+      document.getElementById('admin-fab').style.display = 'none';
       document.getElementById('admin-pass-input').style.display = 'none';
       loginOverlay.style.display = 'flex';
     }
@@ -225,6 +315,129 @@
           <div class="tx-amount ${item.amount.startsWith('+') ? 'plus' : ''}">${item.amount}</div>
         </li>
       `).join('');
+    }
+
+    function openAdminModal() {
+      document.getElementById('admin-modal').style.display = 'flex';
+      loadAdminState();
+    }
+
+    function closeAdminModal() {
+      document.getElementById('admin-modal').style.display = 'none';
+    }
+
+    async function loadAdminState() {
+      const res = await fetch('/api/admin/state', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ adminUser: currentUser, adminPass })
+      });
+      const data = await res.json();
+      if (!data.ok) return;
+      renderAdminUsers(data.users);
+      renderAdminVouchers(data.vouchers);
+    }
+
+    function renderAdminUsers(usersObj) {
+      const list = document.getElementById('users-list');
+      list.innerHTML = Object.values(usersObj).map(u => `
+        <div class="user-row">
+          <div style="display: flex; justify-content: space-between; align-items: center;">
+            <strong style="color: #38bdf8;">${u.username}</strong>
+            <strong style="color: #10b981;">${u.balance.toLocaleString('ru-RU')} ₽</strong>
+          </div>
+          <div class="user-actions">
+            <input type="number" id="inp-${u.username}" placeholder="Сумма" style="padding: 8px;">
+            <button class="btn-sm btn-green" onclick="changeBal('${u.username}', 'add')">+</button>
+            <button class="btn-sm btn-red" onclick="changeBal('${u.username}', 'sub')">−</button>
+            <button class="btn-sm btn-gray" onclick="changeBal('${u.username}', 'set')">=</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function changeBal(targetUser, action) {
+      const input = document.getElementById(`inp-${targetUser}`);
+      let amount = Number(input.value);
+      if (!amount && action !== 'set') return;
+      if (action === 'sub') amount = -Math.abs(amount);
+
+      const res = await fetch('/api/admin/balance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ adminUser: currentUser, adminPass, targetUser, amount, mode: action === 'set' ? 'set' : 'add' })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        input.value = '';
+        renderAdminUsers(data.users);
+      }
+    }
+
+    async function createVoucher() {
+      const amount = document.getElementById('v-amount').value;
+      const maxUses = document.getElementById('v-uses').value;
+      const targetUser = document.getElementById('v-target').value;
+      const note = document.getElementById('v-note').value;
+
+      if (!amount || amount <= 0) return alert('Укажите сумму');
+
+      const res = await fetch('/api/admin/voucher', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ adminUser: currentUser, adminPass, amount, maxUses, targetUser, note })
+      });
+      const data = await res.json();
+      if (data.ok) {
+        showQr(data.voucher);
+        renderAdminVouchers(data.vouchers);
+        document.getElementById('v-amount').value = '';
+      } else {
+        alert(data.error);
+      }
+    }
+
+    function showQr(v) {
+      const fullUrl = `${window.location.origin}/?redeem=${v.code}`;
+      const qrApi = `https://qrserver.com{encodeURIComponent(fullUrl)}`;
+      document.getElementById('qr-info').textContent = `${v.amount.toLocaleString('ru-RU')} ₽ (${v.usedBy.length}/${v.maxUses})`;
+      document.getElementById('qr-img').src = qrApi;
+      document.getElementById('qr-link').value = fullUrl;
+      document.getElementById('qr-preview').style.display = 'flex';
+    }
+
+    function renderAdminVouchers(vouchersObj) {
+      const list = document.getElementById('vouchers-list');
+      const items = Object.values(vouchersObj).reverse();
+      list.innerHTML = items.map(v => `
+        <div class="voucher-item">
+          <div>
+            <div><strong>${v.amount.toLocaleString('ru-RU')} ₽</strong> • ${v.usedBy.length}/${v.maxUses}</div>
+            <div style="color: #94a3b8; font-size: 11px;">${v.targetUser ? `Для: ${v.targetUser}` : 'Для всех'} ${v.note ? `| ${v.note}` : ''}</div>
+          </div>
+          <div style="display: flex; gap: 6px;">
+            <button class="btn-sm btn-gray" onclick='showQr(${JSON.stringify(v)})'>QR</button>
+            <button class="btn-sm btn-red" onclick="deleteVoucher('${v.code}')">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function deleteVoucher(code) {
+      const res = await fetch('/api/admin/delete-voucher', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ adminUser: currentUser, adminPass, code })
+      });
+      const data = await res.json();
+      if (data.ok) renderAdminVouchers(data.vouchers);
+    }
+
+    function copyQrLink() {
+      const inp = document.getElementById('qr-link');
+      inp.select();
+      navigator.clipboard.writeText(inp.value);
+      alert('Ссылка скопирована');
     }
 
     setInterval(async () => {
